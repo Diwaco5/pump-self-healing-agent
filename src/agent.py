@@ -15,9 +15,11 @@ PROJECT_ID = os.getenv("GCP_PROJECT_ID", "pump-agentic-mlops-2026")
 BUCKET_NAME = os.getenv("GCS_BUCKET_NAME", "pump-agentic-models-5f8504")
 MODEL_BLOB_PATH = "models/production_model.joblib"
 
-storage_client = storage.Client(project=PROJECT_ID)
-gemini_client = genai.Client()
+def get_storage_client():
+    return storage.Client(project=PROJECT_ID)
 
+def get_gemini_client():
+    return genai.Client()
 
 def get_telemetry_data():
     """Simulates baseline training telemetry and incoming live sensor readings."""
@@ -35,15 +37,13 @@ def get_telemetry_data():
     y_live = ((X_live["pressure_psi"] > 115) | (X_live["temp_f"] > 205)).astype(int)
     return X_train, y_train, X_live, y_live
 
-
 def load_model_from_gcs():
-    bucket = storage_client.bucket(BUCKET_NAME)
+    bucket = get_storage_client().bucket(BUCKET_NAME)
     blob = bucket.blob(MODEL_BLOB_PATH)
     return joblib.load(io.BytesIO(blob.download_as_bytes()))
 
-
 def save_model_to_gcs(model) -> str | None:
-    bucket = storage_client.bucket(BUCKET_NAME)
+    bucket = get_storage_client().bucket(BUCKET_NAME)
     prod_blob = bucket.blob(MODEL_BLOB_PATH)
     archive_uri = None
 
@@ -58,7 +58,6 @@ def save_model_to_gcs(model) -> str | None:
     buffer.seek(0)
     prod_blob.upload_from_file(buffer, content_type="application/octet-stream")
     return archive_uri
-
 
 def check_data_drift() -> str:
     """Downloads the live model from GCS and checks incoming sensor data for drift and accuracy."""
@@ -77,7 +76,6 @@ def check_data_drift() -> str:
         "temp_mean_shift": round(temp_shift, 2),
         "status": "CRITICAL_DRIFT" if has_drift else "HEALTHY",
     })
-
 
 def retrain_and_validate_model() -> str:
     """Retrains the model on combined data, archives the old artifact, and updates GCS if improved."""
@@ -106,7 +104,6 @@ def retrain_and_validate_model() -> str:
         "reason": "New model did not outperform baseline.",
     })
 
-
 def run_health_check_agent(trigger_reason: str = "Scheduled health check") -> str:
     """Executes the autonomous MLOps agent and returns its incident report."""
     system_instruction = (
@@ -115,7 +112,7 @@ def run_health_check_agent(trigger_reason: str = "Scheduled health check") -> st
         "Always inspect drift metrics first. Finish with a concise incident report."
     )
 
-    chat = gemini_client.chats.create(
+    chat = get_gemini_client().chats.create(
         model="gemini-3.5-flash-lite",
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
