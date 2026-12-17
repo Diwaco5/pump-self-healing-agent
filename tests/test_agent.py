@@ -72,3 +72,19 @@ def test_human_approval_promotes_model(mock_promote):
     )
     assert response.status_code == 200
     assert response.json()["status"] == "PROMOTED"
+
+
+def test_validator_quarantines_bar_unit_mismatch():
+    import pandas as pd
+    from src.validator import validate_and_clean_telemetry
+
+    # Simulate 9 normal PSI readings + 1 reading accidentally sent in bar (7.2 bar)
+    batch = pd.DataFrame({
+        "pressure_psi": [101.0, 105.0, 7.2, 99.5, 103.2, 108.0, 100.4, 102.1, 104.8, 106.3],
+        "temp_f":       [180.0, 185.0, 182.0, 179.0, 184.0, 188.0, 181.0, 183.0, 186.0, 187.0],
+    })
+
+    clean_df, report = validate_and_clean_telemetry(batch)
+    assert len(clean_df) == 9
+    assert report["unit_mismatch_rows"] == 1
+    assert report["quarantined_rows"] == 1
