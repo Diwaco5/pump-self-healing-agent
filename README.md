@@ -1,5 +1,11 @@
 # Autonomous Self-Healing MLOps Agent
 
+[![MLOps Agent CI](https://github.com)](https://github.com)
+![Google Cloud Run](https://shields.io)
+
+> **Live API Endpoint:** `https://pump-self-healing-agent-1061944019006.us-central1.run.app`  
+> **Interactive Docs:** `https://run.app`
+
 An autonomous, event-driven MLOps Site Reliability Agent powered by **Google Gemini (`gemini-3.5-flash-lite`)**, **FastAPI**, and **Google Cloud Storage (GCS)**. Designed around industrial process-control feedback loops, the agent continuously monitors live pump telemetry for covariate drift, executes automated retraining with strict validation gates, archives backup model artifacts, and generates root-cause incident reports.
 
 ---
