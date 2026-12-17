@@ -37,3 +37,20 @@ def test_trigger_agent_endpoint(mock_agent):
     data = response.json()
     assert data["status"] == "completed"
     assert "Incident Report" in data["incident_report"]
+
+
+@patch("src.agent.save_model_to_gcs")
+@patch("src.agent.load_model_from_gcs")
+def test_retrain_improves_or_maintains_accuracy(mock_load, mock_save):
+    from src.agent import retrain_and_validate_model, get_telemetry_data
+    from sklearn.dummy import DummyClassifier
+
+    # Simulate a degraded baseline model that always predicts 0
+    X_train, y_train, _, _ = get_telemetry_data()
+    weak_model = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)
+    mock_load.return_value = weak_model
+    mock_save.return_value = "gs://pump-agentic-models-5f8504/models/archive/test.joblib"
+
+    result = json.loads(retrain_and_validate_model())
+    assert result["action"] == "GCS_MODEL_UPDATED"
+    assert result["new_accuracy"] > result["previous_accuracy"]
